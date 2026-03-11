@@ -1,5 +1,3 @@
-import { fromLonLat } from 'ol/proj';
-
 export interface Coordinates {
   longitude: number;
   latitude: number;
@@ -31,4 +29,39 @@ export const getUserLocation = (): Promise<Coordinates> => {
       { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
     );
   });
+};
+
+export const geocodeAddress = async (address: string): Promise<Coordinates | null> => {
+  if (!address.trim()) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`,
+      {
+        headers: {
+          'User-Agent': 'Agricultural-Weather-App/1.0'
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Geocoding request failed');
+    }
+
+    const data = await response.json();
+
+    if (data && data.length > 0) {
+      return {
+        latitude: parseFloat(data[0].lat),
+        longitude: parseFloat(data[0].lon)
+      };
+    }
+
+    return null;
+  } catch (error) {
+    console.error('Error geocoding address:', error);
+    return null;
+  }
 };

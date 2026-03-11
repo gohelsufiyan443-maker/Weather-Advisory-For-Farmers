@@ -12,7 +12,7 @@ export function useFarms(coordinates: Coordinates) {
     const loadFarms = async () => {
       try {
         setIsLoading(true);
-        const nearbyFarms = await getFarmsNearLocation(coordinates);
+        const nearbyFarms = await getFarmsNearLocation();
         setFarms(nearbyFarms);
         setError(null);
       } catch (err) {

@@ -1,27 +1,49 @@
-import React from 'react';
 import { AlertTriangle, ThermometerSnowflake, Cloud, Droplets } from 'lucide-react';
+import { useWeatherContext } from '../context/WeatherContext';
+import { useLanguage } from '../context/LanguageContext';
+
+const getAlertIcon = (type: string) => {
+  switch (type) {
+    case 'frost':
+      return ThermometerSnowflake;
+    case 'storm':
+      return Cloud;
+    case 'drought':
+      return Droplets;
+    default:
+      return AlertTriangle;
+  }
+};
 
 export default function AlertsPanel() {
-  const alerts = [
-    {
-      type: 'frost',
-      severity: 'high',
-      message: 'Frost warning tonight. Protect sensitive crops.',
-      icon: ThermometerSnowflake,
-    },
-    {
-      type: 'storm',
-      severity: 'medium',
-      message: 'Thunderstorms expected tomorrow afternoon.',
-      icon: Cloud,
-    },
-    {
-      type: 'drought',
-      severity: 'low',
-      message: 'Below average rainfall expected next week.',
-      icon: Droplets,
-    },
-  ];
+  const { weatherData, isLoading, selectedFarm } = useWeatherContext();
+  const { t } = useLanguage();
+
+  if (!selectedFarm) {
+    return (
+      <div>
+        <div className="flex items-center space-x-2 mb-4">
+          <AlertTriangle className="h-5 w-5 text-red-500" />
+          <h2 className="text-xl font-semibold">{t('alerts.weatherAlerts')}</h2>
+        </div>
+        <p className="text-gray-500 py-4 text-center">{t('alerts.selectFarmToViewAlerts')}</p>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div>
+        <div className="flex items-center space-x-2 mb-4">
+          <AlertTriangle className="h-5 w-5 text-red-500" />
+          <h2 className="text-xl font-semibold">{t('alerts.weatherAlerts')}</h2>
+        </div>
+        <p className="text-gray-500 py-4 text-center">{t('alerts.loadingAlerts')}</p>
+      </div>
+    );
+  }
+
+  const alerts = weatherData?.alerts || [];
 
   const getSeverityColor = (severity: string) => {
     switch (severity) {
@@ -36,18 +58,30 @@ export default function AlertsPanel() {
     }
   };
 
+  if (alerts.length === 0) {
+    return (
+      <div>
+        <div className="flex items-center space-x-2 mb-4">
+          <AlertTriangle className="h-5 w-5 text-green-500" />
+          <h2 className="text-xl font-semibold">{t('alerts.weatherAlerts')}</h2>
+        </div>
+        <p className="text-gray-500 py-4 text-center">{t('alerts.noActiveAlerts')}</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex items-center space-x-2 mb-4">
         <AlertTriangle className="h-5 w-5 text-red-500" />
-        <h2 className="text-xl font-semibold">Weather Alerts</h2>
+        <h2 className="text-xl font-semibold">{t('alerts.weatherAlerts')}</h2>
       </div>
       <div className="space-y-3">
-        {alerts.map((alert, index) => {
-          const Icon = alert.icon;
+        {alerts.map((alert) => {
+          const Icon = getAlertIcon(alert.type);
           return (
             <div
-              key={index}
+              key={alert.id}
               className={`p-4 rounded-lg border ${getSeverityColor(alert.severity)}`}
             >
               <div className="flex items-start space-x-3">
@@ -55,7 +89,7 @@ export default function AlertsPanel() {
                 <div>
                   <p className="font-medium">{alert.message}</p>
                   <p className="text-sm mt-1 opacity-75">
-                    Updated 5 minutes ago
+                    {new Date(alert.startTime).toLocaleDateString()}
                   </p>
                 </div>
               </div>
